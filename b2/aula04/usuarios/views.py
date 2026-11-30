@@ -55,6 +55,9 @@ def valida_login(request: HttpRequest) -> HttpResponse | HttpResponseRedirect:
 
     if len(usuarios) <= 0:
         return redirect('/auth/login/?status=1')
+    elif usuarios.first().email == 'admin@admin.com':
+        request.session['usuario'] = usuarios[0].pk
+        return redirect('/dashboard/admin')
     else:
         request.session['usuario'] = usuarios[0].pk
         return redirect('/home/')
