@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Repositório de Modelos de Atividades | IFPI Extensão{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>Repositório de Modelos de Atividades</h1>
+  <p class="muted" style="margin-bottom:0">Reaproveite atividades elaboradas por professores em qualquer turma sob sua responsabilidade.</p>
+</section>
+
+{% for mod in modelos %}
+<article class="feed-card">
+  <h2>{{ mod.nome }}</h2>
+  <ul class="meta-list">
+    <li>Autor: {{ mod.criado_por.usuario.nome }}</li>
+    <li>Turma original: {{ mod.turma.codigo_disciplina }}</li>
+    <li class="num">{{ mod.questoes.count }} questão{{ mod.questoes.count|pluralize:"ões" }}</li>
+    <li class="num">Nota máx.: {{ mod.nota_maxima }}</li>
+  </ul>
+
+  <ul class="muted" style="margin:0 0 0.75rem 1.2rem;font-size:0.88rem">
+    {% for q in mod.questoes.all %}
+      <li>{{ q.titulo }} ({{ q.get_tipo_resposta_display }})</li>
+    {% endfor %}
+  </ul>
+
+  {% if minhas_turmas %}
+  <details>
+    <summary class="btn btn-primary btn-sm">Reaproveitar em uma turma minha</summary>
+    <form method="post" action="{% url 'reaproveitar_modelo' mod.id %}" style="margin-top:0.85rem">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="dest-{{ mod.id }}">Turma de destino *</label>
+        <select id="dest-{{ mod.id }}" name="turma_destino_id" required>
+          {% for t in minhas_turmas %}
+            <option value="{{ t.id }}" {% if turma_preselecionada == t.id|stringformat:"s" %}selected{% endif %}>
+              {{ t.codigo_disciplina }} - {{ t.nome_disciplina }} ({{ t.semestre }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="actions-row" style="margin-top:0">
+        <div class="form-group" style="flex:1">
+          <label for="dlanc-{{ mod.id }}">Nova data de lançamento *</label>
+          <input type="date" id="dlanc-{{ mod.id }}" name="data_lancamento" required>
+        </div>
+        <div class="form-group" style="flex:1">
+          <label for="dlim-{{ mod.id }}">Nova data limite *</label>
+          <input type="date" id="dlim-{{ mod.id }}" name="data_limite_entrega" required>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Clonar modelo para a turma</button>
+      <p class="required-note">* Preenchimento obrigatório.</p>
+    </form>
+  </details>
+  {% else %}
+    <p class="muted" style="margin:0">Cadastre uma turma primeiro para reaproveitar modelos.</p>
+  {% endif %}
+</article>
+{% empty %}
+<section class="feed-card">
+  <p class="muted" style="margin:0">Nenhum modelo cadastrado ainda.</p>
+</section>
+{% endfor %}
+{% endblock %}

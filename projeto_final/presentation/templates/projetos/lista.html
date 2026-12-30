@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Projetos | IFPI Extensão{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>Projetos Extensionistas</h1>
+  <p class="muted" style="margin-bottom:0">
+    {% if user.eh_aluno %}
+      Para criar um projeto novo, abra uma turma em que esteja matriculado. Você pode enviar várias solicitações, mas só participa de 1 projeto ativo por vez.
+    {% else %}
+      Acompanhe primeiro os projetos das suas turmas responsáveis e depois os projetos que você orienta.
+    {% endif %}
+  </p>
+
+  {% if user.eh_aluno and meu_projeto_ativo %}
+    <div class="alert alert-success" style="margin-top:0.75rem;margin-bottom:0">
+      Seu projeto atual: <strong><a href="{% url 'projeto_detalhe' meu_projeto_ativo.id %}">{{ meu_projeto_ativo.nome }}</a></strong>
+      ({{ meu_projeto_ativo.turma.nome_disciplina }})
+    </div>
+  {% endif %}
+</section>
+
+{% if user.eh_aluno and minhas_inscricoes %}
+<section class="feed-card">
+  <h2>Histórico das minhas solicitações</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Projeto</th>
+        <th>Turma</th>
+        <th>Situação</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for insc in minhas_inscricoes %}
+      <tr>
+        <td>
+          {% if meu_projeto_ativo and insc.projeto_id == meu_projeto_ativo.id %}
+            <a href="{% url 'projeto_detalhe' insc.projeto.id %}">{{ insc.projeto.nome }}</a>
+          {% else %}
+            {{ insc.projeto.nome }}
+          {% endif %}
+        </td>
+        <td>{{ insc.projeto.turma.codigo_disciplina }}</td>
+        <td>{{ insc.get_status_display }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% for item in itens_projetos %}
+<article class="feed-card {% if item.destaque %}feed-card--featured{% endif %}">
+  <h2>
+    {% if item.pode_ver_detalhes %}
+      <a href="{% url 'projeto_detalhe' item.projeto.id %}">{{ item.projeto.nome }}</a>
+    {% else %}
+      {{ item.projeto.nome }}
+    {% endif %}
+  </h2>
+  <ul class="meta-list">
+    <li>Turma: <a href="{% url 'turma_detalhe' item.projeto.turma.id %}">{{ item.projeto.turma.codigo_disciplina }}</a></li>
+    <li>Líder: {% if item.projeto.lider %}{{ item.projeto.lider.usuario.nome }}{% else %}Sem líder{% endif %}</li>
+    <li>Orientador: {% if item.projeto.orientador %}{{ item.projeto.orientador.usuario.nome }}{% else %}Em aberto{% endif %}</li>
+  </ul>
+  <div class="actions-row">
+    {% if item.pode_ver_detalhes %}
+      <a href="{% url 'projeto_detalhe' item.projeto.id %}" class="btn btn-secondary btn-sm">Ver detalhes</a>
+    {% endif %}
+    {% if item.pode_solicitar_inscricao %}
+      <form method="post" action="{% url 'solicitar_inscricao' item.projeto.id %}" style="margin:0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">Solicitar inscrição</button>
+      </form>
+    {% elif item.solicitacao_pendente %}
+      <span class="muted">Solicitação pendente aguardando o líder</span>
+    {% endif %}
+    {% if item.pode_orientar %}
+      <form method="post" action="{% url 'inscrever_orientador' item.projeto.id %}" style="margin:0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">Inscrever-se como Orientador</button>
+      </form>
+    {% endif %}
+  </div>
+</article>
+{% empty %}
+<section class="feed-card">
+  <p class="muted" style="margin:0">Nenhum projeto ativo no momento.</p>
+</section>
+{% endfor %}
+{% endblock %}

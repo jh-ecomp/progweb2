@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}{{ turma.nome_disciplina }} | IFPI Extensão{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>{{ turma.codigo_disciplina }} - {{ turma.nome_disciplina }}</h1>
+  <ul class="meta-list">
+    <li class="num">Semestre {{ turma.semestre }}</li>
+    <li>Turno {{ turma.get_turno_display }}</li>
+    <li>Professor responsável: {{ turma.professor_responsavel.usuario.nome }}</li>
+    <li>Situação: {% if turma.encerrada %}<strong>Encerrada</strong>{% else %}Em andamento{% endif %}</li>
+  </ul>
+
+  <div class="actions-row">
+    {% if user.eh_aluno and not esta_matriculado and not turma.encerrada and not possui_turma_ativa %}
+      <form method="post" action="{% url 'matricular_turma' turma.id %}" style="margin:0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Matricular-se nesta turma</button>
+      </form>
+    {% endif %}
+    {% if eh_responsavel %}
+      {% if not turma.encerrada %}
+        <a href="{% url 'criar_atividade_form' turma.id %}" class="btn btn-primary btn-sm">Nova atividade</a>
+        <a href="{% url 'modelos_lista' %}?turma_destino={{ turma.id }}" class="btn btn-secondary btn-sm">Reaproveitar modelo</a>
+      {% endif %}
+      <a href="{% url 'fechamento_turma' turma.id %}" class="btn btn-secondary btn-sm">Calcular média final</a>
+      {% if not turma.encerrada %}
+        <form method="post" action="{% url 'encerrar_turma' turma.id %}" style="margin:0">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger btn-sm">Encerrar turma</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  {% if esta_matriculado and not turma.encerrada and not possui_projeto_ativo %}
+  <details style="margin-top:1rem">
+    <summary class="btn btn-primary btn-sm">Criar projeto nesta turma</summary>
+    <form method="post" action="{% url 'criar_projeto' turma.id %}" style="margin-top:0.85rem">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="proj-nome">Nome do projeto *</label>
+        <input type="text" id="proj-nome" name="nome" required placeholder="Ex.: Inclusão Digital na Comunidade">
+      </div>
+      <div class="form-group">
+        <label for="proj-orientador">Professor orientador</label>
+        <select id="proj-orientador" name="orientador_id">
+          <option value="">Em aberto (professores poderão se inscrever)</option>
+          {% for prof in professores_elegiveis %}
+            <option value="{{ prof.id }}">{{ prof.usuario.nome }} (SIAPE {{ prof.siap }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Cadastrar projeto como líder</button>
+      <p class="required-note">* Preenchimento obrigatório.</p>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+<div class="tabs-wrapper" data-tabs-container>
+  <div class="tabs-bar" role="tablist" aria-label="Conteúdo da turma">
+    <button
+      type="button"
+      class="tab-btn is-active"
+      role="tab"
+      aria-selected="true"
+      aria-controls="tab-atividades"
+      data-tab-target="tab-atividades"
+    >
+      {% if user.eh_aluno %}
+        Atividades ({{ atividades_entregues_count }}/{{ total_atividades }})
+      {% else %}
+        Atividades ({{ total_atividades }})
+      {% endif %}
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      role="tab"
+      aria-selected="false"
+      aria-controls="tab-projetos"
+      data-tab-target="tab-projetos"
+    >
+      Projetos ({{ total_projetos }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      role="tab"
+      aria-selected="false"
+      aria-controls="tab-matriculados"
+      data-tab-target="tab-matriculados"
+    >
+      Alunos matriculados ({{ matriculas|length }})
+    </button>
+  </div>
+
+  <section class="feed-card tabs-content-card">
+
+  <div id="tab-atividades" class="tab-panel" role="tabpanel">
+    {% if atividades_info %}
+      {% for item in atividades_info %}
+        <article class="atividade-item {% if user.eh_aluno and item.entregue %}atividade-item--entregue{% endif %}">
+          <div class="card-header" style="margin-bottom:0.2rem">
+            <a href="{% url 'atividade_detalhe' item.atividade.id %}">
+              <strong>{{ item.atividade.nome }}</strong>
+            </a>
+            {% if user.eh_aluno %}
+              {% if item.entregue %}
+                <span class="atividade-status">Entregue</span>
+              {% else %}
+                <span class="atividade-status atividade-status--pendente">Pendente</span>
+              {% endif %}
+            {% else %}
+              <span class="atividade-status num">
+                {{ item.total_submissoes }}/{{ total_projetos }} submissões
+              </span>
+            {% endif %}
+          </div>
+          <p class="muted num" style="margin:0">
+            Lançamento: {{ item.atividade.data_lancamento|date:"d/m/Y" }} |
+            Entrega até: {{ item.atividade.data_limite_entrega|date:"d/m/Y" }} |
+            Nota máx.: {{ item.atividade.nota_maxima }}
+          </p>
+        </article>
+      {% endfor %}
+    {% else %}
+      <p class="muted" style="margin:0">Nenhuma atividade lançada nesta turma.</p>
+    {% endif %}
+  </div>
+
+  <div id="tab-projetos" class="tab-panel" role="tabpanel" hidden>
+    {% if projetos_info %}
+      {% for item in projetos_info %}
+        <div class="tab-list-row">
+          {% if item.pode_ver_detalhes %}
+            <a href="{% url 'projeto_detalhe' item.projeto.id %}"><strong>{{ item.projeto.nome }}</strong></a>
+          {% else %}
+            <strong>{{ item.projeto.nome }}</strong>
+          {% endif %}
+          <p class="muted" style="margin:0.2rem 0 0">
+            Líder: {% if item.projeto.lider %}{{ item.projeto.lider.usuario.nome }}{% else %}Sem líder{% endif %} |
+            Orientador: {% if item.projeto.orientador %}{{ item.projeto.orientador.usuario.nome }}{% else %}Aguardando orientador{% endif %}
+          </p>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted" style="margin:0">Nenhum projeto ativo cadastrado nesta turma.</p>
+    {% endif %}
+  </div>
+
+  <div id="tab-matriculados" class="tab-panel" role="tabpanel" hidden>
+    {% if matriculas %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Matrícula</th>
+            <th>Curso</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for mat in matriculas %}
+          <tr>
+            <td>{{ mat.aluno.usuario.nome }}</td>
+            <td class="num">{{ mat.aluno.matricula }}</td>
+            <td>{{ mat.aluno.curso }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted" style="margin:0">Nenhum aluno matriculado ainda.</p>
+    {% endif %}
+  </div>
+  </section>
+</div>
+{% endblock %}

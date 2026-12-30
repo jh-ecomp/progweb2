@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Minhas Notas | IFPI Extensão{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>Repositório das Minhas Notas</h1>
+  <p class="muted" style="margin-bottom:0">Suas notas permanecem vinculadas a você mesmo quando há mudança de projeto ao longo do semestre.</p>
+</section>
+
+{% for item in resumos_turma %}
+<section class="feed-card">
+  <h2>{{ item.turma.codigo_disciplina }} - {{ item.turma.nome_disciplina }}</h2>
+  <p class="muted" style="margin:0">
+    Projeto atual: {% if item.dados.projeto_atual %}{{ item.dados.projeto_atual.nome }}{% else %}Sem projeto ativo{% endif %} |
+    Nota da banca (peso {{ item.turma.peso_defesa }}): <strong class="num">{{ item.dados.nota_banca }}</strong> |
+    Média parcial/final: <strong class="num">{{ item.dados.media_final }}</strong>
+  </p>
+</section>
+{% endfor %}
+
+<section class="feed-card">
+  <h2>Histórico detalhado por atividade</h2>
+  {% if registros %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Turma</th>
+          <th>Atividade</th>
+          <th>Projeto na ocasião</th>
+          <th>Nota</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for reg in registros %}
+        <tr>
+          <td>{{ reg.atividade.turma.codigo_disciplina }}</td>
+          <td>{{ reg.atividade.nome }}</td>
+          <td>{{ reg.projeto.nome }}</td>
+          <td class="num"><strong>{{ reg.nota }}</strong> / {{ reg.atividade.nota_maxima }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted" style="margin:0">Nenhuma nota registrada até o momento.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Cadastro de Aluno | IFPI Extensão{% endblock %}
+{% block auth_content %}
+<section class="feed-card feed-card--featured">
+  <div class="card-header">
+    <div>
+      <h1>Criar conta de Aluno</h1>
+    </div>
+  </div>
+
+  <form method="post" action="{% url 'cadastro_aluno' %}" style="margin-top:1rem">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="cad-nome">Nome completo *</label>
+      <input type="text" id="cad-nome" name="nome" autocomplete="name" required value="{{ form_data.nome|default:'' }}">
+    </div>
+    <div class="form-group">
+      <label for="cad-matricula">Matrícula *</label>
+      <input type="text" id="cad-matricula" name="matricula" spellcheck="false" required
+        value="{{ form_data.matricula|default:'' }}">
+    </div>
+    <div class="form-group">
+      <label for="cad-curso">Curso *</label>
+      <select id="cad-curso" name="curso" required>
+        {% if not form_data.curso %}
+        <option value="" disabled selected>Selecione o curso</option>
+        {% else %}
+        <option value="" disabled>Selecione o curso</option>
+        {% endif %}
+        {% for curso_opcao in cursos_disponiveis %}
+        {% if form_data.curso == curso_opcao %}
+        <option value="{{ curso_opcao }}" selected>{{ curso_opcao }}</option>
+        {% else %}
+        <option value="{{ curso_opcao }}">{{ curso_opcao }}</option>
+        {% endif %}
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="cad-email">E-mail *</label>
+      <input type="email" id="cad-email" name="email" autocomplete="username" spellcheck="false" required
+        value="{{ form_data.email|default:'' }}">
+    </div>
+    <div class="form-group">
+      <label for="cad-senha">Senha (mínimo 6 caracteres) *</label>
+      <div class="password-row">
+        <input type="password" id="cad-senha" name="senha" autocomplete="new-password" minlength="6" enterkeyhint="done"
+          required>
+        <button type="button" class="btn btn-secondary btn-sm" data-toggle-password="cad-senha">Mostrar</button>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:100%">Criar conta de Aluno</button>
+    <p class="required-note">* Preenchimento obrigatório.</p>
+  </form>
+</section>
+{% endblock %}

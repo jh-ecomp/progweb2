@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Acesso restrito (403) | IFPI Extensão{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>Erro 403: você não tem permissão para acessar esta página</h1>
+  <p class="muted">Esta ação é exclusiva para outro perfil acadêmico ou responsável.</p>
+  <div class="actions-row">
+    <a href="{% url 'home' %}" class="btn btn-primary">Voltar ao início</a>
+  </div>
+</section>
+{% endblock %}
+{% block auth_content %}
+<section class="feed-card feed-card--featured">
+  <h1>Erro 403: acesso não autorizado</h1>
+  <p class="muted">Entre com uma conta autorizada para acessar este recurso.</p>
+  <div class="actions-row">
+    <a href="{% url 'login' %}" class="btn btn-primary">Ir para o login</a>
+  </div>
+</section>
+{% endblock %}

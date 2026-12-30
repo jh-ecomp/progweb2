@@ -13,3 +13,7 @@ uvicorn api:app --reload
 
 
 streamlit run atividade15.py
+
+## Projeto Final — Sistema de Gestão de Projetos Extensionistas
+Documentação completa, dependências, instalação (Docker e local) e guia de uso disponíveis em [projeto_final/README.md](projeto_final/README.md).
+

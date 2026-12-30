@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Convites e Bancas de Defesa | IFPI Extensão{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>Bancas de Defesa e Termos de Aceite</h1>
+  <p class="muted" style="margin-bottom:0">Aceite convites, leia o texto enviado pelos projetos e lance sua nota no dia da defesa.</p>
+</section>
+
+{% for item in itens_banca %}
+<article id="banca-{{ item.banca.id }}" class="feed-card {% if item.precisa_responder_termo %}feed-card--featured{% endif %}">
+  <h2><a href="{% url 'projeto_detalhe' item.banca.projeto.id %}">{{ item.banca.projeto.nome }}</a></h2>
+  <ul class="meta-list">
+    <li>Turma: {{ item.banca.projeto.turma.codigo_disciplina }}</li>
+    <li class="num">Data da defesa: {{ item.banca.data_defesa|date:"d/m/Y" }}</li>
+    <li>Sua função: <strong>{{ item.papel }}</strong></li>
+    <li>Situação do aceite: {{ item.status_aceite }}</li>
+    {% if item.banca.nota_final_banca is not None %}
+      <li class="num"><strong>Média final da banca: {{ item.banca.nota_final_banca }}</strong></li>
+    {% endif %}
+  </ul>
+
+  {% if item.precisa_responder_termo %}
+    <div class="preview-box" style="margin-bottom:0.85rem">
+      <strong>Termo de Aceite de Participação em Banca Examinadora</strong>
+      <p class="muted" style="margin:0.3rem 0 0.6rem">
+        Declaro disponibilidade para avaliar o texto e participar da defesa do projeto <em>{{ item.banca.projeto.nome }}</em> em {{ item.banca.data_defesa|date:"d/m/Y" }}.
+      </p>
+      <div class="actions-row" style="margin-top:0">
+        <form method="post" action="{% url 'responder_convite_banca' item.banca.id %}" style="margin:0">
+          {% csrf_token %}
+          <input type="hidden" name="decisao" value="aceitar">
+          <button type="submit" class="btn btn-primary btn-sm">Aceitar termo de participação</button>
+        </form>
+        <form method="post" action="{% url 'responder_convite_banca' item.banca.id %}" style="margin:0">
+          {% csrf_token %}
+          <input type="hidden" name="decisao" value="recusar">
+          <button type="submit" class="btn btn-danger btn-sm">Recusar convite</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+  <h3>Texto do projeto para avaliação</h3>
+  {% if item.banca.projeto.texto_projeto or item.banca.projeto.arquivo_texto_projeto %}
+    {% if item.banca.projeto.texto_projeto %}
+      <div class="preview-box" style="white-space:pre-wrap;margin-bottom:0.65rem">{{ item.banca.projeto.texto_projeto }}</div>
+    {% endif %}
+    {% if item.banca.projeto.arquivo_texto_projeto %}
+      <p style="margin-bottom:0.65rem">
+        Documento anexado:
+        <a href="{{ item.banca.projeto.arquivo_texto_projeto.url }}" target="_blank" rel="noopener">Abrir / baixar arquivo do projeto</a>
+      </p>
+    {% endif %}
+  {% else %}
+    <p class="muted">O projeto ainda não enviou o texto final.</p>
+  {% endif %}
+
+  {% if item.pode_lancar_nota %}
+    <form method="post" action="{% url 'lancar_nota_banca' item.banca.id %}" style="margin-top:0.75rem">
+      {% csrf_token %}
+      <div class="actions-row" style="margin-top:0">
+        <div class="form-group" style="margin-bottom:0">
+          <label for="nota-banca-{{ item.banca.id }}" style="font-weight:600;font-size:0.9rem">Sua nota de avaliação (0 a 10) *</label>
+          <input
+            type="number"
+            id="nota-banca-{{ item.banca.id }}"
+            name="nota"
+            step="0.1"
+            min="0"
+            max="10"
+            value="{{ item.minha_nota|default:'' }}"
+            required
+            style="width:100px"
+          >
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Salvar minha nota</button>
+      </div>
+      <p class="required-note">* Preenchimento obrigatório.</p>
+    </form>
+  {% else %}
+    <p class="muted" style="margin:0">
+      {% if item.status_aceite != 'ACEITO' %}
+        Aceite o termo de participação acima para habilitar o lançamento de nota no dia da defesa.
+      {% else %}
+        O lançamento de nota estará liberado a partir de {{ item.banca.data_defesa|date:"d/m/Y" }}.
+      {% endif %}
+    </p>
+  {% endif %}
+</article>
+{% empty %}
+<section class="feed-card">
+  <p class="muted" style="margin:0">Você não possui convites ou bancas agendadas no momento.</p>
+</section>
+{% endfor %}
+{% endblock %}

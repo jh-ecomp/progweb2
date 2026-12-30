@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Editar Perfil | IFPI Extensão{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>Meus dados cadastrais</h1>
+  <p class="muted" style="margin-bottom:0">Mantenha seus dados atualizados na plataforma.</p>
+
+  <form method="post" action="{% url 'perfil' %}" style="margin-top:1rem">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="perfil-nome">Nome completo *</label>
+      <input type="text" id="perfil-nome" name="nome" autocomplete="name" required value="{{ user.nome }}">
+    </div>
+    <div class="form-group">
+      <label for="perfil-email">E-mail *</label>
+      <input type="email" id="perfil-email" name="email" autocomplete="email" spellcheck="false" required value="{{ user.email }}">
+    </div>
+    {% if user.eh_aluno %}
+      <div class="form-group">
+        <label for="perfil-matricula">Matrícula *</label>
+        <input type="text" id="perfil-matricula" name="matricula" required value="{{ user.aluno.matricula }}">
+      </div>
+      <div class="form-group">
+        <label for="perfil-curso">Curso *</label>
+        <select id="perfil-curso" name="curso" required>
+          {% for curso_opcao in cursos_disponiveis %}
+          {% if user.aluno.curso == curso_opcao %}
+          <option value="{{ curso_opcao }}" selected>{{ curso_opcao }}</option>
+          {% else %}
+          <option value="{{ curso_opcao }}">{{ curso_opcao }}</option>
+          {% endif %}
+          {% endfor %}
+        </select>
+      </div>
+    {% elif user.eh_professor %}
+      <div class="form-group">
+        <label for="perfil-siap">SIAPE *</label>
+        <input type="text" id="perfil-siap" name="siap" required value="{{ user.professor.siap }}">
+      </div>
+    {% endif %}
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Salvar alterações</button>
+    </div>
+    <p class="required-note">* Preenchimento obrigatório.</p>
+  </form>
+</section>
+
+{% if user.eh_professor and convites_banca_perfil %}
+<section class="feed-card feed-card--featured">
+  <h2>Termos de Aceite de Banca Pendentes</h2>
+  {% for b in convites_banca_perfil %}
+    <div class="preview-box" style="margin-bottom:0.75rem">
+      <strong>Projeto: {{ b.projeto.nome }} ({{ b.projeto.turma.codigo_disciplina }})</strong>
+      <p class="muted num" style="margin:0.25rem 0 0.6rem">Defesa agendada para {{ b.data_defesa|date:"d/m/Y" }}</p>
+      <div class="actions-row" style="margin-top:0">
+        <form method="post" action="{% url 'responder_convite_banca' b.id %}" style="margin:0">
+          {% csrf_token %}
+          <input type="hidden" name="decisao" value="aceitar">
+          <input type="hidden" name="next" value="{% url 'perfil' %}">
+          <button type="submit" class="btn btn-primary btn-sm">Aceitar termo</button>
+        </form>
+        <form method="post" action="{% url 'responder_convite_banca' b.id %}" style="margin:0">
+          {% csrf_token %}
+          <input type="hidden" name="decisao" value="recusar">
+          <input type="hidden" name="next" value="{% url 'perfil' %}">
+          <button type="submit" class="btn btn-danger btn-sm">Recusar</button>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

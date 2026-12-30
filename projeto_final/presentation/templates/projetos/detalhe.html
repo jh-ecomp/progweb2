@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}{{ projeto.nome }} | IFPI Extensão{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>{{ projeto.nome }}</h1>
+  <ul class="meta-list">
+    <li>Turma: <a href="{% url 'turma_detalhe' projeto.turma.id %}">{{ projeto.turma.codigo_disciplina }} - {{ projeto.turma.nome_disciplina }}</a></li>
+    <li>Líder: {% if projeto.lider %}{{ projeto.lider.usuario.nome }}{% else %}Nenhum (arquivado){% endif %}</li>
+    <li>Orientador: {% if projeto.orientador %}{{ projeto.orientador.usuario.nome }}{% else %}Em aberto{% endif %}</li>
+    <li>Situação: {{ projeto.get_status_display }}</li>
+  </ul>
+
+  <div class="actions-row">
+    {% if user.eh_aluno and not eh_membro and not projeto.turma.encerrada and projeto.status == 'ATIVO' %}
+      {% if not matriculado_na_turma %}
+        <p class="muted" style="margin:0">Apenas alunos matriculados na turma deste projeto podem solicitar inscrição.</p>
+      {% elif not possui_projeto_ativo and not ja_solicitou %}
+        <form method="post" action="{% url 'solicitar_inscricao' projeto.id %}" style="margin:0">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary">Solicitar inscrição neste projeto</button>
+        </form>
+      {% elif ja_solicitou %}
+        <p class="muted" style="margin:0">Solicitação pendente aguardando o líder.</p>
+      {% endif %}
+    {% endif %}
+
+    {% if eh_membro and not projeto.turma.encerrada %}
+      <form method="post" action="{% url 'desinscrever_projeto' projeto.id %}" style="margin:0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-sm">Desinscrever-se do projeto</button>
+      </form>
+    {% endif %}
+
+    {% if pode_assumir_orientacao and not projeto.turma.encerrada %}
+      <form method="post" action="{% url 'inscrever_orientador' projeto.id %}" style="margin:0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Inscrever-se como Orientador</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+<section class="feed-card">
+  <h2>Equipe do projeto ({{ membros|length }})</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Aluno</th>
+        <th>Matrícula</th>
+        <th>Função</th>
+        {% if eh_lider %}<th>Ação</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in membros %}
+      <tr>
+        <td>{{ m.aluno.usuario.nome }}</td>
+        <td class="num">{{ m.aluno.matricula }}</td>
+        <td>{% if projeto.lider_id == m.aluno_id %}<strong>Líder</strong>{% else %}Membro{% endif %}</td>
+        {% if eh_lider %}
+        <td>
+          {% if m.aluno_id != projeto.lider_id %}
+            <form method="post" action="{% url 'remover_membro' projeto.id m.aluno_id %}" style="display:inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger btn-sm">Remover</button>
+            </form>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if eh_lider and membros|length > 1 %}
+  <form method="post" action="{% url 'transferir_lideranca' projeto.id %}" style="margin-top:1rem">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="id_novo_lider">Passar liderança para outro membro *</label>
+      <select id="id_novo_lider" name="novo_lider_id" required>
+        {% for m in membros %}
+          {% if m.aluno_id != projeto.lider_id %}
+            <option value="{{ m.aluno_id }}">{{ m.aluno.usuario.nome }} ({{ m.aluno.matricula }})</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary btn-sm">Transferir liderança</button>
+    <p class="required-note">* Preenchimento obrigatório.</p>
+  </form>
+  {% endif %}
+</section>
+
+{% if eh_lider %}
+<section id="inscricoes-pendentes" class="feed-card">
+  <h2>Solicitações de inscrição pendentes ({{ pendentes|length }})</h2>
+  {% if pendentes %}
+    {% for p in pendentes %}
+      <div class="card-header" style="padding:0.5rem 0;border-bottom:1px solid var(--border-subtle)">
+        <div>
+          <strong>{{ p.aluno.usuario.nome }}</strong>
+          <p class="muted num" style="margin:0">{{ p.aluno.matricula }} | {{ p.aluno.curso }}</p>
+        </div>
+        <div class="actions-row" style="margin-top:0">
+          <form method="post" action="{% url 'aceitar_inscricao' p.id %}" style="margin:0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">Aceitar</button>
+          </form>
+          <form method="post" action="{% url 'recusar_inscricao' p.id %}" style="margin:0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">Recusar</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted" style="margin:0">Nenhuma solicitação aguardando análise.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="feed-card">
+  <h2>Texto do projeto e Banca de Defesa</h2>
+  {% if banca and banca.nota_final_banca is not None %}
+    <p class="num"><strong>Nota final da banca: {{ banca.nota_final_banca }}</strong></p>
+  {% endif %}
+
+  {% if projeto.texto_projeto or projeto.arquivo_texto_projeto %}
+    {% if projeto.texto_projeto %}
+      <div class="preview-box" style="white-space:pre-wrap;margin-bottom:0.75rem">{{ projeto.texto_projeto }}</div>
+    {% endif %}
+    {% if projeto.arquivo_texto_projeto %}
+      <p>
+        Documento enviado:
+        <a href="{{ projeto.arquivo_texto_projeto.url }}" target="_blank" rel="noopener">Abrir / baixar arquivo do texto do projeto</a>
+      </p>
+    {% endif %}
+  {% else %}
+    <p class="muted">O texto final do projeto ainda não foi enviado para a banca.</p>
+  {% endif %}
+
+  {% if eh_lider %}
+  <details style="margin-top:0.75rem">
+    <summary class="btn btn-secondary btn-sm">Enviar ou atualizar texto do projeto para a banca</summary>
+    <form method="post" action="{% url 'enviar_texto_projeto' projeto.id %}" enctype="multipart/form-data" style="margin-top:0.85rem">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="id_texto_proj">Resumo / texto completo do projeto</label>
+        <textarea id="id_texto_proj" name="texto_projeto" rows="5">{{ projeto.texto_projeto }}</textarea>
+      </div>
+      <div class="form-group">
+        <label for="id_arq_proj">Arquivo PDF ou DOCX</label>
+        <input type="file" id="id_arq_proj" name="arquivo_texto_projeto" accept=".pdf,.docx" data-preview-target="prev-texto-banca">
+        <div id="prev-texto-banca" class="preview-box" hidden></div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Salvar texto e notificar banca</button>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if banca %}
+    <hr style="border:0;border-top:1px solid var(--border-subtle);margin:1rem 0">
+    <p class="num" style="margin-bottom:0.4rem"><strong>Data da defesa:</strong> {{ banca.data_defesa|date:"d/m/Y" }}</p>
+    <ul class="meta-list">
+      <li>Orientador: {{ banca.orientador.usuario.nome }} (Nota: {{ banca.nota_orientador|default:"Pendente" }})</li>
+      <li>Convidado 1: {{ banca.convidado_1.usuario.nome }} [{{ banca.get_aceite_1_display }}] (Nota: {{ banca.nota_convidado_1|default:"Pendente" }})</li>
+      <li>Convidado 2: {{ banca.convidado_2.usuario.nome }} [{{ banca.get_aceite_2_display }}] (Nota: {{ banca.nota_convidado_2|default:"Pendente" }})</li>
+    </ul>
+    {% if eh_membro_banca %}
+      <a href="{% url 'minhas_bancas' %}" class="btn btn-primary btn-sm">Gerenciar aceite / lançar minha nota na banca</a>
+    {% endif %}
+  {% elif eh_prof_responsavel_turma %}
+    <hr style="border:0;border-top:1px solid var(--border-subtle);margin:1rem 0">
+    {% if projeto.orientador %}
+      <details>
+        <summary class="btn btn-primary btn-sm">Agendar banca de defesa</summary>
+        <form method="post" action="{% url 'agendar_banca' projeto.id %}" style="margin-top:0.85rem">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="id_data_defesa">Data da defesa *</label>
+            <input type="date" id="id_data_defesa" name="data_defesa" required>
+          </div>
+          <div class="form-group">
+            <label for="id_conv1">Professor convidado 1 *</label>
+            <select id="id_conv1" name="convidado_1_id" required>
+              {% for p in professores_convidaveis %}
+                <option value="{{ p.id }}">{{ p.usuario.nome }} (SIAPE {{ p.siap }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="id_conv2">Professor convidado 2 *</label>
+            <select id="id_conv2" name="convidado_2_id" required>
+              {% for p in professores_convidaveis %}
+                <option value="{{ p.id }}">{{ p.usuario.nome }} (SIAPE {{ p.siap }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Confirmar banca e enviar convites</button>
+          <p class="required-note">* Preenchimento obrigatório.</p>
+        </form>
+      </details>
+    {% else %}
+      <p class="muted" style="margin:0">Defina um professor orientador no projeto antes de agendar a banca.</p>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

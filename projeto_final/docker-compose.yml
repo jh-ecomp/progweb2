@@ -1,0 +1,22 @@
+services:
+  web:
+    build: .
+    container_name: ifpi_extensao_web
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+      gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --reload --reload-engine=poll"
+    ports:
+      - "8000:8000"
+    environment:
+      - DJANGO_SECRET_KEY=ifpi-extensao-dev-secret-key-change-in-prod
+      - DJANGO_DEBUG=0
+      - SQLITE_PATH=/app/data/db.sqlite3
+    volumes:
+      - .:/app
+      - sqlite_data:/app/data
+      - media_data:/app/media
+    restart: unless-stopped
+
+volumes:
+  sqlite_data:
+  media_data:

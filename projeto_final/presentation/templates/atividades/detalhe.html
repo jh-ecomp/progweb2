@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}{{ atividade.nome }} | IFPI Extensão{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>{{ atividade.nome }}</h1>
+  <ul class="meta-list">
+    <li>Turma: <a href="{% url 'turma_detalhe' atividade.turma.id %}">{{ atividade.turma.codigo_disciplina }} - {{ atividade.turma.nome_disciplina }}</a></li>
+    <li class="num">Lançamento: {{ atividade.data_lancamento|date:"d/m/Y" }}</li>
+    <li class="num">Limite: {{ atividade.data_limite_entrega|date:"d/m/Y" }}</li>
+    <li class="num">Nota máxima: {{ atividade.nota_maxima }}</li>
+  </ul>
+
+  {% if atividade.instrucoes %}
+    <h3>Instruções</h3>
+    <div class="preview-box" style="white-space:pre-wrap;margin-bottom:0.85rem">{{ atividade.instrucoes }}</div>
+  {% endif %}
+
+  {% if atividade.exemplos.all %}
+    <h3>Materiais de exemplo anexados pelo professor</h3>
+    <ul>
+      {% for ex in atividade.exemplos.all %}
+        <li><a href="{{ ex.arquivo.url }}" target="_blank" rel="noopener">{{ ex.nome_original }}</a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+
+{% if user.eh_aluno %}
+  {% if projeto_aluno %}
+  <section class="feed-card">
+    <h2>Resposta do projeto: {{ projeto_aluno.nome }}</h2>
+    {% if minha_submissao %}
+      <p class="muted" style="margin:0">
+        Entregue por {{ minha_submissao.autor_aluno.usuario.nome }} em {{ minha_submissao.enviado_em|date:"d/m/Y H:i" }}.
+        {% if minha_submissao.nota_atribuida is not None %}
+          Nota atribuída: <strong class="num">{{ minha_submissao.nota_atribuida }}</strong>
+        {% endif %}
+      </p>
+    {% else %}
+      <p class="muted" style="margin:0">Basta que 1 integrante do projeto envie a resposta para contar como entregue.</p>
+    {% endif %}
+
+    <form method="post" action="{% url 'submeter_atividade' atividade.id %}" enctype="multipart/form-data" style="margin-top:1rem">
+      {% csrf_token %}
+      {% for item in questoes_com_resposta %}
+        <div class="feed-card">
+          <h3>Questão {{ item.questao.ordem }}: {{ item.questao.titulo }}</h3>
+          <p class="muted">Formato exigido: {{ item.questao.get_tipo_resposta_display }}</p>
+
+          {% if item.questao.tipo_resposta == 'TEXTO' or item.questao.tipo_resposta == 'MISTO' %}
+            <div class="form-group">
+              <label for="texto_{{ item.questao.id }}">Resposta escrita{% if item.questao.tipo_resposta == 'TEXTO' %} *{% endif %}</label>
+              <textarea
+                id="texto_{{ item.questao.id }}"
+                name="texto_{{ item.questao.id }}"
+                class="questao-textarea"
+                maxlength="5000"
+                data-char-limit="5000"
+                data-counter-id="cnt_{{ item.questao.id }}"
+                {% if item.questao.tipo_resposta == 'TEXTO' %}required{% endif %}
+              >{{ item.resposta.texto|default:'' }}</textarea>
+              <div id="cnt_{{ item.questao.id }}" class="muted num" style="font-size:0.8rem;margin-top:0.2rem">0 / 5000 caracteres</div>
+            </div>
+          {% endif %}
+
+          {% if item.questao.tipo_resposta == 'ANEXO' or item.questao.tipo_resposta == 'MISTO' %}
+            <div class="form-group" style="margin-bottom:0">
+              <label for="arquivo_{{ item.questao.id }}">Anexo (PNG, JPG, WEBP, PDF ou DOCX){% if item.questao.tipo_resposta == 'ANEXO' %} *{% endif %}</label>
+              <input
+                type="file"
+                id="arquivo_{{ item.questao.id }}"
+                name="arquivo_{{ item.questao.id }}"
+                accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.docx"
+                data-preview-target="prev_{{ item.questao.id }}"
+                {% if item.questao.tipo_resposta == 'ANEXO' and not item.resposta.arquivo %}required{% endif %}
+              >
+              <div id="prev_{{ item.questao.id }}" class="preview-box" {% if not item.resposta or not item.resposta.arquivo %}hidden{% endif %}>
+                {% if item.resposta and item.resposta.arquivo %}
+                  {% if item.resposta.eh_imagem %}
+                    <img src="{{ item.resposta.arquivo.url }}" alt="{{ item.resposta.nome_arquivo_original }}">
+                  {% elif item.resposta.eh_pdf %}
+                    <iframe src="{{ item.resposta.arquivo.url }}" title="{{ item.resposta.nome_arquivo_original }}"></iframe>
+                  {% else %}
+                    <p class="muted" style="margin:0">
+                      Documento enviado: <a href="{{ item.resposta.arquivo.url }}" download>{{ item.resposta.nome_arquivo_original }}</a>
+                    </p>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <div class="actions-row">
+        <button type="submit" class="btn btn-primary">Salvar submissão do projeto</button>
+      </div>
+      <p class="required-note">* Preenchimento obrigatório.</p>
+    </form>
+  </section>
+  {% else %}
+  <section class="feed-card">
+    <p class="muted" style="margin:0">Você precisa estar inscrito em um projeto ativo desta turma para enviar respostas a esta atividade.</p>
+  </section>
+  {% endif %}
+{% endif %}
+
+{% if eh_responsavel %}
+<section class="feed-card">
+  <h2>Submissões dos projetos ({{ submissoes_turma|length }})</h2>
+  {% for sub in submissoes_turma %}
+    <article id="submissao-{{ sub.id }}" class="feed-card {% if sub.nota_atribuida is None %}feed-card--featured{% endif %}">
+      <div class="card-header" style="margin-bottom:0">
+        <div>
+          <h3 style="margin-bottom:0.2rem">Projeto: {{ sub.projeto.nome }}</h3>
+          <p class="muted" style="margin:0">
+            Enviado por {{ sub.autor_aluno.usuario.nome }} em {{ sub.enviado_em|date:"d/m/Y H:i" }}
+            {% if sub.nota_atribuida is not None %}
+              | <strong class="num">Nota: {{ sub.nota_atribuida }} / {{ atividade.nota_maxima }}</strong>
+            {% endif %}
+          </p>
+        </div>
+        {% if sub.nota_atribuida is not None %}
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            aria-expanded="false"
+            aria-controls="sub-body-{{ sub.id }}"
+            data-toggle-submissao="sub-body-{{ sub.id }}"
+          >Detalhes</button>
+        {% endif %}
+      </div>
+
+      <div id="sub-body-{{ sub.id }}" {% if sub.nota_atribuida is not None %}hidden{% endif %}>
+        {% for r in sub.respostas.all %}
+          <div style="margin-top:0.75rem;padding-top:0.65rem;border-top:1px solid var(--border-subtle)">
+            <strong>Q{{ r.questao.ordem }}: {{ r.questao.titulo }}</strong>
+            {% if r.texto %}
+              <p style="white-space:pre-wrap;margin-top:0.35rem">{{ r.texto }}</p>
+            {% endif %}
+            {% if r.arquivo %}
+              <div class="preview-box">
+                {% if r.eh_imagem %}
+                  <img src="{{ r.arquivo.url }}" alt="{{ r.nome_arquivo_original }}">
+                {% elif r.eh_pdf %}
+                  <iframe src="{{ r.arquivo.url }}" title="{{ r.nome_arquivo_original }}"></iframe>
+                {% else %}
+                  <p class="muted" style="margin:0">
+                    Arquivo DOCX: <strong>{{ r.nome_arquivo_original }}</strong>:
+                    <a href="{{ r.arquivo.url }}" download>Baixar documento</a>
+                  </p>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+
+        <form method="post" action="{% url 'avaliar_submissao' sub.id %}" style="margin-top:1rem">
+          {% csrf_token %}
+          <div class="actions-row" style="margin-top:0">
+            <div class="form-group" style="margin-bottom:0">
+              <label for="nota-sub-{{ sub.id }}" style="font-weight:600;font-size:0.9rem">Nota do projeto *</label>
+              <input
+                type="number"
+                id="nota-sub-{{ sub.id }}"
+                name="nota"
+                step="0.1"
+                min="0"
+                max="{{ atividade.nota_maxima }}"
+                value="{{ sub.nota_atribuida|default:'' }}"
+                required
+                style="width:110px"
+              >
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Registrar nota</button>
+          </div>
+          <p class="required-note">* Preenchimento obrigatório.</p>
+        </form>
+      </div>
+    </article>
+  {% empty %}
+    <p class="muted" style="margin:0">Nenhum projeto enviou resposta para esta atividade ainda.</p>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

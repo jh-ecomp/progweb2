@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Página não encontrada (404) | IFPI Extensão{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>Erro 404: página ou registro não encontrado</h1>
+  <p class="muted">Verifique o endereço acessado ou escolha uma opção na barra superior.</p>
+  <div class="actions-row">
+    <a href="{% url 'home' %}" class="btn btn-primary">Voltar ao início</a>
+  </div>
+</section>
+{% endblock %}
+{% block auth_content %}
+<section class="feed-card feed-card--featured">
+  <h1>Erro 404: página não encontrada</h1>
+  <p class="muted">O endereço solicitado não existe nesta plataforma.</p>
+  <div class="actions-row">
+    <a href="{% url 'login' %}" class="btn btn-primary">Ir para o login</a>
+  </div>
+</section>
+{% endblock %}

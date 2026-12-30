@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Nova Atividade | {{ turma.nome_disciplina }}{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>Cadastrar atividade na turma</h1>
+  <p class="muted" style="margin-bottom:0">{{ turma.codigo_disciplina }} - {{ turma.nome_disciplina }}. A atividade também ficará disponível no repositório de modelos.</p>
+
+  <form method="post" action="{% url 'criar_atividade_form' turma.id %}" enctype="multipart/form-data" style="margin-top:1rem">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="id_nome_ativ">Nome da atividade *</label>
+      <input type="text" id="id_nome_ativ" name="nome" required placeholder="Ex.: Diagnóstico da Comunidade">
+    </div>
+
+    <div class="actions-row" style="margin-top:0;align-items:flex-start">
+      <div class="form-group" style="flex:1;min-width:160px">
+        <label for="id_dt_lanc">Data de lançamento *</label>
+        <input type="date" id="id_dt_lanc" name="data_lancamento" required>
+      </div>
+      <div class="form-group" style="flex:1;min-width:160px">
+        <label for="id_dt_lim">Data limite de entrega *</label>
+        <input type="date" id="id_dt_lim" name="data_limite_entrega" required>
+      </div>
+      <div class="form-group" style="flex:1;min-width:120px">
+        <label for="id_nota_max">Nota máxima *</label>
+        <input type="number" id="id_nota_max" name="nota_maxima" step="0.1" min="0.5" value="10.0" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="id_instrucoes">Instruções</label>
+      <textarea id="id_instrucoes" name="instrucoes" rows="4" placeholder="Orientações gerais para a realização da atividade"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="id_exemplos">Arquivos de exemplo para os alunos (imagem, PDF ou DOCX)</label>
+      <input type="file" id="id_exemplos" name="arquivos_exemplo" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.docx">
+    </div>
+
+    <h2>Questões da atividade</h2>
+    <div id="questoes-container">
+      <div class="feed-card questao-row">
+        <div class="form-group">
+          <label for="q_titulo_1">Título da questão 1 *</label>
+          <input type="text" id="q_titulo_1" name="questao_titulo" required placeholder="Descreva o enunciado da questão">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label for="q_tipo_1">Formato da resposta</label>
+          <select id="q_tipo_1" name="questao_tipo">
+            <option value="TEXTO">Somente texto (até 5000 caracteres)</option>
+            <option value="ANEXO">Somente anexo (imagem, PDF ou DOCX)</option>
+            <option value="MISTO">Texto e anexo (misto)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions-row">
+      <button type="button" id="btn-adicionar-questao" class="btn btn-secondary btn-sm">Adicionar outra questão</button>
+      <button type="submit" class="btn btn-primary">Publicar atividade na turma</button>
+    </div>
+    <p class="required-note">* Preenchimento obrigatório.</p>
+  </form>
+</section>
+{% endblock %}

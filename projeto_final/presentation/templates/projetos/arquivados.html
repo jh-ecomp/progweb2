@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Projetos Arquivados | IFPI Extensão{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>Repositório de Projetos Arquivados (Órfãos)</h1>
+  <p class="muted" style="margin-bottom:0">Projetos cujo último integrante se desinscreveu. Professores responsáveis por turmas podem delegar um novo aluno líder matriculado na turma do projeto.</p>
+</section>
+
+{% for item in itens_arquivados %}
+<article class="feed-card">
+  <h2>{{ item.projeto.nome }}</h2>
+  <p class="muted" style="margin:0">Turma: {{ item.projeto.turma.codigo_disciplina }} - {{ item.projeto.turma.nome_disciplina }}</p>
+
+  {% if eh_responsavel_alguma_turma %}
+    {% if item.alunos_elegiveis %}
+    <form method="post" action="{% url 'delegar_lider' item.projeto.id %}" style="margin-top:0.75rem">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="delegar-{{ item.projeto.id }}">Designar novo aluno líder (matriculado na turma) *</label>
+        <select id="delegar-{{ item.projeto.id }}" name="novo_lider_id" required>
+          {% for aluno in item.alunos_elegiveis %}
+            <option value="{{ aluno.id }}">{{ aluno.usuario.nome }} ({{ aluno.matricula }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Delegar líder e reativar projeto</button>
+      <p class="required-note">* Preenchimento obrigatório.</p>
+    </form>
+    {% else %}
+      <p class="muted" style="margin:0.5rem 0 0">Não há alunos matriculados nesta turma sem projeto ativo no momento.</p>
+    {% endif %}
+  {% endif %}
+</article>
+{% empty %}
+<section class="feed-card">
+  <p class="muted" style="margin:0">Nenhum projeto arquivado em turmas abertas no momento.</p>
+</section>
+{% endfor %}
+{% endblock %}

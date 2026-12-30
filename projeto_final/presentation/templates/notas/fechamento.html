@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Fechamento de Médias | {{ turma.nome_disciplina }}{% endblock %}
+{% block content %}
+<section class="feed-card feed-card--featured">
+  <h1>Fechamento de Médias Ponderadas</h1>
+  <p class="muted" style="margin-bottom:0">{{ turma.codigo_disciplina }} - {{ turma.nome_disciplina }} ({{ turma.semestre }}). A banca de defesa entra como item avaliativo ponderado.</p>
+
+  <form method="post" action="{% url 'fechamento_turma' turma.id %}" style="margin-top:1rem">
+    {% csrf_token %}
+    <h2>Pesos dos itens avaliativos</h2>
+    <div class="actions-row" style="align-items:flex-end">
+      {% for ativ in atividades %}
+        <div class="form-group" style="min-width:150px;margin-bottom:0.5rem">
+          <label for="peso_{{ ativ.id }}">Peso: {{ ativ.nome }} *</label>
+          <input type="number" id="peso_{{ ativ.id }}" name="peso_ativ_{{ ativ.id }}" step="0.1" min="0.1" value="{{ ativ.peso }}" required>
+        </div>
+      {% endfor %}
+      <div class="form-group" style="min-width:170px;margin-bottom:0.5rem">
+        <label for="id_peso_defesa">Peso: Banca de Defesa *</label>
+        <input type="number" id="id_peso_defesa" name="peso_defesa" step="0.1" min="0.1" value="{{ turma.peso_defesa }}" required>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Salvar pesos e recalcular médias</button>
+    <p class="required-note">* Preenchimento obrigatório.</p>
+  </form>
+
+  {% if not turma.encerrada %}
+  <hr style="border:0;border-top:1px solid var(--border-subtle);margin:1rem 0">
+  <form method="post" action="{% url 'encerrar_turma' turma.id %}" class="actions-row" style="margin-top:0">
+    {% csrf_token %}
+    <span class="muted">Concluiu o lançamento de notas do semestre?</span>
+    <button type="submit" class="btn btn-danger btn-sm">Encerrar turma e liberar alunos</button>
+  </form>
+  {% else %}
+  <p class="muted" style="margin-top:0.85rem;margin-bottom:0"><strong>Turma encerrada.</strong> Os alunos já estão liberados para novas matrículas.</p>
+  {% endif %}
+</section>
+
+<section class="feed-card">
+  <h2>Quadro de notas da turma</h2>
+  {% if quadro %}
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Aluno</th>
+            <th>Projeto atual</th>
+            {% for ativ in atividades %}
+              <th class="num">{{ ativ.nome }} (p={{ ativ.peso }})</th>
+            {% endfor %}
+            <th class="num">Defesa (p={{ turma.peso_defesa }})</th>
+            <th class="num">Média Final</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for linha in quadro %}
+          <tr>
+            <td>{{ linha.aluno.usuario.nome }}</td>
+            <td>{% if linha.projeto_atual %}{{ linha.projeto_atual.nome }}{% else %}Sem projeto{% endif %}</td>
+            {% for na in linha.notas_atividades %}
+              <td class="num">{{ na.nota }}</td>
+            {% endfor %}
+            <td class="num">{{ linha.nota_banca }}</td>
+            <td class="num"><strong>{{ linha.media_final }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted" style="margin:0">Nenhum aluno matriculado nesta turma.</p>
+  {% endif %}
+</section>
+{% endblock %}
